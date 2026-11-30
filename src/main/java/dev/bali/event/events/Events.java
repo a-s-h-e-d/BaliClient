@@ -66,6 +66,22 @@ public final class Events {
         }
     }
 
+    public static final class EntityUnload {
+        public final Entity entity;
+        public EntityUnload(Entity entity) { this.entity = entity; }
+    }
+
+    public static final class PlayerListChange {
+        public final boolean joined;
+        public final java.util.List<com.mojang.authlib.GameProfile> players;
+        public final int packetSize;
+        public PlayerListChange(boolean joined, java.util.List<com.mojang.authlib.GameProfile> players, int packetSize) {
+            this.joined = joined;
+            this.players = players;
+            this.packetSize = packetSize;
+        }
+    }
+
     public static final class Join { public static final Join INSTANCE = new Join(); }
     public static final class Leave { public static final Leave INSTANCE = new Leave(); }
 

@@ -27,8 +27,9 @@ public final class FlightGuard {
         double len = dir.length();
         if (len < 1e-9 || maxDist <= 0) return maxDist;
         Vec3d unit = dir.multiply(1 / len);
-        Box b = box.expand(MARGIN_H, MARGIN_V, MARGIN_H);
         if (!mc.world.isSpaceEmpty(mc.player, box)) return 0;
+        Box b = box.expand(MARGIN_H, MARGIN_V, MARGIN_H);
+        if (!mc.world.isSpaceEmpty(mc.player, b)) b = box;
         double d = 0;
         while (d < maxDist) {
             double step = Math.min(STEP, maxDist - d);

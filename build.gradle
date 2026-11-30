@@ -16,6 +16,18 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
 
+if (project.hasProperty('sodium')) {
+    dependencies { modLocalRuntime files(project.property('sodium')) }
+    loom.runs.matching { it.name.toLowerCase().contains('gametest') }.configureEach { vmArg '-Xmx2G' }
+    tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+        doFirst {
+            def cfg = file("build/run/clientGameTest/config/sodium-options.json")
+            cfg.parentFile.mkdirs()
+            cfg.text = '{"performance": {"chunk_builder_threads": 2}}'
+        }
+    }
+}
+
 loom {
     accessWidenerPath = file("src/main/resources/bali.accesswidener")
     runs {
@@ -44,10 +56,22 @@ loom.runs.matching { it.name.toLowerCase().contains('gametest') }.configureEach 
     if (project.hasProperty('macheight')) vmArg "-Dbali.macheight=${project.property('macheight')}"
     if (project.hasProperty('macticks')) vmArg "-Dbali.macticks=${project.property('macticks')}"
     if (project.hasProperty('macscen')) vmArg "-Dbali.macscen=${project.property('macscen')}"
+    if (project.hasProperty('netlag')) vmArg "-Dbali.netlag=${project.property('netlag')}"
+    if (project.hasProperty('macdump')) vmArg "-Dbali.macdump=true"
     if (project.hasProperty('macitem')) vmArg "-Dbali.macitem=${project.property('macitem')}"
     if (project.hasProperty('macavoid')) vmArg "-Dbali.macavoid=${project.property('macavoid')}"
+    if (project.hasProperty('macstyle')) vmArg "-Dbali.macstyle=${project.property('macstyle')}"
     if (project.hasProperty('avoidruns')) vmArg "-Dbali.avoidruns=${project.property('avoidruns')}"
     if (project.hasProperty('avoidscen')) vmArg "-Dbali.avoidscen=${project.property('avoidscen')}"
+    if (project.hasProperty('fightscen')) vmArg "-Dbali.fightscen=${project.property('fightscen')}"
+    if (project.hasProperty('aurascen')) vmArg "-Dbali.aurascen=${project.property('aurascen')}"
+    if (project.hasProperty('auraticks')) vmArg "-Dbali.auraticks=${project.property('auraticks')}"
+    if (project.hasProperty('acscen')) vmArg "-Dbali.acscen=${project.property('acscen')}"
+    if (project.hasProperty('acticks')) vmArg "-Dbali.acticks=${project.property('acticks')}"
+    if (project.hasProperty('botticks')) vmArg "-Dbali.botticks=${project.property('botticks')}"
+    if (project.hasProperty('duelruns')) vmArg "-Dbali.duelruns=${project.property('duelruns')}"
+    if (project.hasProperty('duelticks')) vmArg "-Dbali.duelticks=${project.property('duelticks')}"
+    if (project.hasProperty('duelstyle')) vmArg "-Dbali.duelstyle=${project.property('duelstyle')}"
 }
 
 processResources {

@@ -93,7 +93,7 @@ public final class MaceDtap extends Module {
         }
         if (!is(Mode.Grim) || !autoSmash.on() || !smashReady()) return;
         if (!MaceUtil.isMace(mc.player.getMainHandStack()) && (!swapToMace.on() || MaceUtil.findMace() == -1)) return;
-        if (Bali.MODULES.get(ElytraMace.class).isEnabled() && mc.player.isGliding()) return;
+        if ((Bali.MODULES.get(ElytraMace.class).isEnabled() || dev.bali.util.CombatFlight.active()) && mc.player.isGliding()) return;
 
         LivingEntity t = findTarget();
         if (t == null) return;

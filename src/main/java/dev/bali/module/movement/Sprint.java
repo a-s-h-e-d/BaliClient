@@ -23,7 +23,7 @@ public final class Sprint extends Module {
     private void onTick(Events.TickPre e) {
         if (mc.player.isSneaking() || mc.player.getHungerManager().getFoodLevel() <= 6 || mc.player.horizontalCollision) return;
         if (mc.player.isGliding()) return;
-        if (dev.bali.Bali.MODULES.get(dev.bali.module.combat.ElytraMace.class).busy()) return;
+        if (dev.bali.util.CombatFlight.active()) return;
         if (dev.bali.Bali.MODULES.get(ElytraRecast.class).busy()) return;
         if (dev.bali.util.ClickGate.holding()) return;
         if (mode.is(Mode.Legit)) {

@@ -15,6 +15,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPlayerEntity.class)
 public abstract class ClientPlayerEntityMixin {
+    @Inject(method = "dropSelectedItem", at = @At("HEAD"), cancellable = true)
+    private void bali$antiDrop(boolean entireStack, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        ClientPlayerEntity self = (ClientPlayerEntity) (Object) this;
+        if (Bali.MODULES == null || !Bali.MODULES.get(dev.bali.module.player.AntiDrop.class).isEnabled()) return;
+        var im = net.minecraft.client.MinecraftClient.getInstance().interactionManager;
+        if (im != null) im.syncSelectedSlot();
+        if (Bali.MODULES.get(dev.bali.module.player.AntiDrop.class).blockDrop(self.getMainHandStack())) cir.setReturnValue(false);
+    }
+
     @Inject(method = "sendMovementPackets", at = @At("HEAD"))
     private void bali$preMovementPackets(CallbackInfo ci) {
         Bali.ROTATIONS.preSend();

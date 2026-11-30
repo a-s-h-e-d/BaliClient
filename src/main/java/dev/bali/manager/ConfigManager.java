@@ -26,6 +26,8 @@ public final class ConfigManager {
     private final Path main = dir.resolve("config.json");
     private final Path profiles = dir.resolve("configs");
 
+    private static final Map<String, String> RENAMED = Map.of("CityESP", "BreakESP");
+
     public void save() { write(main, true); }
 
     public void load() { read(main, true); }
@@ -97,8 +99,9 @@ public final class ConfigManager {
             if (root.has("modules")) {
                 JsonObject mods = root.getAsJsonObject("modules");
                 for (Module m : Bali.MODULES.all()) {
-                    if (!mods.has(m.name)) continue;
-                    JsonObject o = mods.getAsJsonObject(m.name);
+                    String key = mods.has(m.name) ? m.name : RENAMED.getOrDefault(m.name, m.name);
+                    if (!mods.has(key)) continue;
+                    JsonObject o = mods.getAsJsonObject(key);
                     if (o.has("settings")) {
                         JsonObject settings = o.getAsJsonObject("settings");
                         for (Setting<?> s : m.settings) {

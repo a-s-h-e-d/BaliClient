@@ -74,6 +74,11 @@ public final class ModuleManager {
         register(new dev.bali.module.combat.ElytraMace());
         register(new dev.bali.module.combat.MaceDtap());
         register(new dev.bali.module.combat.AntiMace());
+        register(new dev.bali.module.combat.AirCrystal());
+        register(new dev.bali.module.combat.ElytraAura());
+        register(new dev.bali.module.combat.ElytraPvPBot());
+        register(dev.bali.module.combat.FightSwitch.maceMode());
+        register(dev.bali.module.combat.FightSwitch.crystalMode());
         register(new Sprint());
         register(new Speed());
         register(new NoSlow());
@@ -85,6 +90,7 @@ public final class ModuleManager {
         register(new dev.bali.module.movement.ElytraRecast());
         register(new dev.bali.module.movement.YawLock());
         register(new dev.bali.module.movement.Scaffold());
+        register(new dev.bali.module.movement.ElytraSwap());
         register(new ESP());
         register(new Tracers());
         register(new dev.bali.module.render.Nametags());
@@ -97,7 +103,9 @@ public final class ModuleManager {
         register(new Freecam());
         register(new HoleESP());
         register(new dev.bali.module.render.FootESP());
-        register(new dev.bali.module.render.BreakESP());
+        register(new dev.bali.module.render.CityESP());
+        register(new dev.bali.module.render.LogoutSpots());
+        register(new dev.bali.module.render.ViewModel());
         register(new Fullbright());
         register(new NoRender());
         register(new NoParticles());
@@ -109,10 +117,14 @@ public final class ModuleManager {
         register(new MiddleClick());
         register(new Replenish());
         register(new dev.bali.module.player.XPThrower());
+        register(new dev.bali.module.player.AntiDrop());
+        register(new dev.bali.module.player.PacketMine());
         register(new FakePlayer());
         register(new PopCounter());
         register(new AutoReconnect());
+        register(new dev.bali.module.misc.LoginLogout());
         register(new dev.bali.module.misc.StashFinderBot());
+        register(new dev.bali.module.misc.Watermark());
         register(clickGui = new ClickGui());
         register(new Hud());
         register(new Notifications());

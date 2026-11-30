@@ -7,6 +7,7 @@ import dev.bali.module.Category;
 import dev.bali.module.Module;
 import dev.bali.module.client.Notifications;
 import dev.bali.setting.BoolSetting;
+import dev.bali.setting.EnumSetting;
 import dev.bali.setting.ColorSetting;
 import dev.bali.setting.NumberSetting;
 import dev.bali.util.Render3D;
@@ -24,11 +25,14 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-public final class BreakESP extends Module {
+public final class CityESP extends Module {
+    public enum Style { Wireframe, Filled }
+    private final EnumSetting<Style> style = mode("Style", Style.Wireframe, "Wireframe = the growing cube's edges only; Filled = a filled cube with an outline");
+    private final BoolSetting self = bool("Self", true, "Your own mining too (and PacketMine's)");
     private final NumberSetting range = number("Range", 32, 4, 64, 1, "Max distance to show breaks (the server sends up to 32)");
     private final ColorSetting startColor = color("Start", 0x4040FF40, "Color when the break starts");
     private final ColorSetting endColor = color("End", 0x60FF3030, "Color when the block is about to break");
-    private final BoolSetting outline = bool("Outline", true, "Outline the growing box");
+    private final BoolSetting outline = bool("Outline", true, "Filled style: outline the growing cube").visibleWhen(() -> style.is(Style.Filled));
     private final BoolSetting blockOutline = bool("Block Outline", true, "Faint outline of the whole block");
     private final BoolSetting names = bool("Names", true, "Show who is breaking and how far along");
     private final BoolSetting alert = bool("Alert", true, "Notification when someone breaks a block next to you (needs Notifications)");
@@ -50,8 +54,8 @@ public final class BreakESP extends Module {
 
     private final Map<Integer, Break> breaks = new HashMap<>();
 
-    public BreakESP() {
-        super("BreakESP", "Shows blocks other players are mining", Category.RENDER);
+    public CityESP() {
+        super("CityESP", "Blocks being mined (others' and yours) as a cube growing from the middle of the block", Category.RENDER);
     }
 
     @Override
@@ -122,19 +126,30 @@ public final class BreakESP extends Module {
 
     @EventHandler
     private void onRender(Events.Render3D e) {
-        if (breaks.isEmpty()) return;
         long now = System.currentTimeMillis();
-        prune(now);
-        for (Break b : breaks.values()) {
-            double p = progress(b, now);
-            int col = lerpColor(startColor.argb(), endColor.argb(), p);
-            double half = 0.5 * Math.max(0.06, p);
-            Vec3d c = Vec3d.ofCenter(b.pos);
-            Box box = new Box(c.x - half, c.y - half, c.z - half, c.x + half, c.y + half, c.z + half);
+        if (!breaks.isEmpty()) prune(now);
+        for (Break b : breaks.values()) drawBreak(b.pos, progress(b, now));
+        if (!self.on() || mc.interactionManager == null) return;
+        var pm = Bali.MODULES.get(dev.bali.module.player.PacketMine.class);
+        BlockPos mine = pm.minePos();
+        if (mine != null) drawBreak(mine, pm.mineProgress());
+        var im = (dev.bali.mixin.ClientPlayerInteractionManagerAccessor) mc.interactionManager;
+        if (im.bali$breakingBlock() && !im.bali$breakingPos().equals(mine)) drawBreak(im.bali$breakingPos(), im.bali$breakingProgress());
+    }
+
+    private void drawBreak(BlockPos pos, double p) {
+        p = MathHelper.clamp(p, 0, 1);
+        int col = lerpColor(startColor.argb(), endColor.argb(), p);
+        double half = 0.5 * Math.max(0.06, p);
+        Vec3d c = Vec3d.ofCenter(pos);
+        Box box = new Box(c.x - half, c.y - half, c.z - half, c.x + half, c.y + half, c.z + half);
+        if (style.is(Style.Wireframe)) {
+            Render3D.boxOutline(box, col | 0xFF000000, 1.5f);
+        } else {
             Render3D.boxFill(box, col);
             if (outline.on()) Render3D.boxOutline(box, col | 0xFF000000, 1.5f);
-            if (blockOutline.on()) Render3D.boxOutline(new Box(b.pos), (col & 0xFFFFFF) | 0x50000000, 1f);
         }
+        if (blockOutline.on()) Render3D.boxOutline(new Box(pos), (col & 0xFFFFFF) | 0x50000000, 1f);
     }
 
     @EventHandler

@@ -1,11 +1,7 @@
 package dev.bali.module;
 
 import dev.bali.Bali;
-import dev.bali.setting.BoolSetting;
-import dev.bali.setting.ColorSetting;
-import dev.bali.setting.EnumSetting;
-import dev.bali.setting.NumberSetting;
-import dev.bali.setting.Setting;
+import dev.bali.setting.*;
 import dev.bali.util.ChatUtil;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.Formatting;
@@ -50,6 +46,7 @@ public abstract class Module {
             Bali.EVENTS.unsubscribe(this);
             try { onDisable(); } catch (Throwable t) { Bali.LOG.error("onDisable failed for {}", name, t); }
         }
+        if (!(this instanceof dev.bali.module.client.Recorder)) dev.bali.module.client.Recorder.log("MODULE", name + (value ? " on" : " off"));
     }
 
     public final void toggleWithMessage() {
@@ -87,6 +84,10 @@ public abstract class Module {
 
     protected ColorSetting color(String name, int argb, String desc) {
         return add(new ColorSetting(name, desc, argb));
+    }
+
+    protected StringSetting string(String name, String def, int maxLength, String desc) {
+        return add(new StringSetting(name, desc, def, maxLength));
     }
 
     public Setting<?> getSetting(String name) {

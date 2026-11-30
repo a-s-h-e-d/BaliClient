@@ -11,6 +11,7 @@ import dev.bali.manager.ServerManager;
 import dev.bali.module.ModuleManager;
 import dev.bali.util.Render3D;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -49,10 +50,13 @@ public final class Bali implements ClientModInitializer {
 
         EVENTS.subscribe(ROTATIONS);
         EVENTS.subscribe(dev.bali.util.GrimTick.INSTANCE);
+        EVENTS.subscribe(dev.bali.util.Latency.INSTANCE);
+        EVENTS.subscribe(dev.bali.util.MaceWatch.INSTANCE);
         EVENTS.subscribe(SERVER);
         EVENTS.subscribe(POPS);
         EVENTS.subscribe(MODULES);
 
+        dev.bali.module.player.AntiDrop.enableByDefault();
         CONFIG.load();
 
         ClientTickEvents.START_CLIENT_TICK.register(mc -> {
@@ -79,6 +83,8 @@ public final class Bali implements ClientModInitializer {
             if (mc.player == null || mc.options.hudHidden) return;
             EVENTS.post(new Events.Render2D(context, tickCounter.getTickProgress(true)));
         });
+
+        ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> EVENTS.post(new Events.EntityUnload(entity)));
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> EVENTS.post(Events.Join.INSTANCE));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {

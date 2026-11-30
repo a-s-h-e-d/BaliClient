@@ -108,6 +108,7 @@ public final class RotationManager {
         if (e.packet instanceof PlayerMoveC2SPacket p && p.changesLook()) {
             serverYaw = p.getYaw(serverYaw);
             serverPitch = p.getPitch(serverPitch);
+            dev.bali.util.GrimBoost.onLookSent(serverYaw, serverPitch);
         }
     }
 

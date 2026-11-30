@@ -131,7 +131,7 @@ public final class Recorder extends Module {
         if (tick % 5 == 0 && mc.player != null && mc.world != null) {
             StringBuilder sb = new StringBuilder();
             for (var pl : mc.world.getPlayers()) {
-                if (pl == mc.player || pl.squaredDistanceTo(mc.player) > 16 * 16) continue;
+                if (pl == mc.player || pl.squaredDistanceTo(mc.player) > 32 * 32) continue;
                 sb.append(String.format(Locale.ROOT, " %s pos=%s dist=%.1f hp=%.1f hold=%s/%s;", pl.getGameProfile().name(), vec(pl.getEntityPos()),
                     pl.distanceTo(mc.player), pl.getHealth() + pl.getAbsorptionAmount(), itemName(pl.getMainHandStack()), itemName(pl.getOffHandStack())));
             }
@@ -235,6 +235,12 @@ public final class Recorder extends Module {
             write("IN", "DAMAGED by=" + d.sourceType().getIdAsString().replace("minecraft:", "") + " cause=" + who(cause)
                 + d.sourcePosition().map(v -> " at=" + vec(v) + String.format(Locale.ROOT, " dist=%.2f", v.distanceTo(mc.player.getEntityPos()))).orElse("")
                 + " offhand=" + itemName(mc.player.getOffHandStack()));
+        } else if (p instanceof net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket d && mc.player != null && mc.world != null
+                && mc.world.getEntityById(d.entityId()) instanceof net.minecraft.entity.player.PlayerEntity hurt
+                && hurt.squaredDistanceTo(mc.player) < 48 * 48) {
+            var cause = mc.world.getEntityById(d.sourceCauseId());
+            write("IN", "HURT " + hurt.getGameProfile().name() + " by=" + d.sourceType().getIdAsString().replace("minecraft:", "") + " cause=" + who(cause)
+                + String.format(Locale.ROOT, " dist=%.1f", hurt.distanceTo(mc.player)));
         } else if (p instanceof net.minecraft.network.packet.s2c.play.HealthUpdateS2CPacket h && mc.player != null) {
             write("IN", String.format(Locale.ROOT, "HEALTH hp=%.1f abs=%.1f food=%d offhand=%s", h.getHealth(), mc.player.getAbsorptionAmount(),
                 h.getFood(), itemName(mc.player.getOffHandStack())));
@@ -260,9 +266,10 @@ public final class Recorder extends Module {
     private String state() {
         if (mc.player == null) return "no player";
         var pl = mc.player;
-        return String.format(Locale.ROOT, "pos=%s vel=%s yaw=%.1f pitch=%.1f ground=%b glide=%b sprint=%b sneak=%b using=%b hp=%.1f food=%d sat=%.1f ping=%d tps=%.1f",
+        return String.format(Locale.ROOT, "pos=%s vel=%s yaw=%.1f pitch=%.1f ground=%b glide=%b sprint=%b sneak=%b using=%b hp=%.1f food=%d sat=%.1f ping=%d rtt=%.0f tps=%.1f",
             vec(pl.getEntityPos()), vec(pl.getVelocity()), pl.getYaw(), pl.getPitch(), pl.isOnGround(), pl.isGliding(), pl.isSprinting(),
-            pl.isSneaking(), pl.isUsingItem(), pl.getHealth() + pl.getAbsorptionAmount(), pl.getHungerManager().getFoodLevel(), pl.getHungerManager().getSaturationLevel(), Bali.SERVER.ping(), Bali.SERVER.tps());
+            pl.isSneaking(), pl.isUsingItem(), pl.getHealth() + pl.getAbsorptionAmount(), pl.getHungerManager().getFoodLevel(), pl.getHungerManager().getSaturationLevel(), Bali.SERVER.ping(),
+            dev.bali.util.Latency.rttMs(), Bali.SERVER.tps());
     }
 
     private static String enabledModules() {

@@ -10,6 +10,7 @@ import dev.bali.setting.ColorSetting;
 import dev.bali.setting.EnumSetting;
 import dev.bali.setting.NumberSetting;
 import dev.bali.setting.Setting;
+import dev.bali.setting.StringSetting;
 import dev.bali.util.KeyNames;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
@@ -34,7 +35,7 @@ public final class ClickGuiScreen extends Screen {
     private static final int W = 112, HEADER = 15, ROW = 13, SROW = 12;
     private static final int BG = 0xE0141419, ROW_BG = 0xC01C1C24, SET_BG = 0xC0121218, TEXT = 0xFFE6E6E6, DIM = 0xFF9A9AA6;
 
-    private enum Kind { HEADER, MODULE, BOOL, NUMBER, ENUM, COLOR_HEADER, COLOR_CHANNEL, BLOCKS, BIND, DRAWN }
+    private enum Kind { HEADER, MODULE, BOOL, NUMBER, ENUM, COLOR_HEADER, COLOR_CHANNEL, BLOCKS, BIND, DRAWN, TEXT }
 
     private record Row(Kind kind, int x, int y, int w, int h, Category cat, Module module, Setting<?> setting, int channel) {
         boolean hit(double mx, double my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
@@ -48,6 +49,8 @@ public final class ClickGuiScreen extends Screen {
     private Row slidingRow;
     private Module binding;
     private String search = "";
+    private StringSetting editing;
+    private String editBuffer = "";
 
     private static final String MAP_KEY = "STASHMAP";
     private static final int MAP_SIZE = 220;
@@ -216,6 +219,13 @@ public final class ClickGuiScreen extends Screen {
                 String v = en.get().name();
                 ctx.drawTextWithShadow(textRenderer, v, x + W - 4 - textRenderer.getWidth(v), y + 2, accent);
                 rows.add(new Row(Kind.ENUM, x, y, W, SROW, m.category, m, s, -1));
+            } else if (s instanceof StringSetting str) {
+                boolean typing = editing == str;
+                ctx.drawTextWithShadow(textRenderer, s.name, x + 7, y + 2, TEXT);
+                int room = W - 7 - textRenderer.getWidth(s.name) - 10;
+                String v = typing ? fitTail(editBuffer + "_", room) : fitHead(str.get().isEmpty() ? "(empty)" : str.get(), room);
+                ctx.drawTextWithShadow(textRenderer, v, x + W - 4 - textRenderer.getWidth(v), y + 2, typing ? accent : DIM);
+                rows.add(new Row(Kind.TEXT, x, y, W, SROW, m.category, m, s, -1));
             } else if (s instanceof ColorSetting col) {
                 ctx.drawTextWithShadow(textRenderer, s.name, x + 7, y + 2, TEXT);
                 ctx.fill(x + W - 14, y + 2, x + W - 4, y + SROW - 2, col.argb() | 0xFF000000);
@@ -251,6 +261,22 @@ public final class ClickGuiScreen extends Screen {
         return y + SROW;
     }
 
+    private String fitHead(String text, int px) {
+        if (textRenderer.getWidth(text) <= px) return text;
+        return textRenderer.trimToWidth(text, Math.max(0, px - textRenderer.getWidth("..."))) + "...";
+    }
+
+    private String fitTail(String text, int px) {
+        int i = 0;
+        while (i < text.length() && textRenderer.getWidth(text.substring(i)) > px) i++;
+        return text.substring(i);
+    }
+
+    private void commitEdit() {
+        if (editing != null) editing.set(editBuffer);
+        editing = null;
+    }
+
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         double mx = click.x() / scale(), my = click.y() / scale();
@@ -262,6 +288,10 @@ public final class ClickGuiScreen extends Screen {
                 return true;
             }
             binding = null;
+        }
+        if (editing != null) {
+            for (Row r : rows) if (r.kind == Kind.TEXT && r.setting == editing && r.hit(mx, my)) return true;
+            commitEdit();
         }
         if (mouseOverMap(mx, my)) {
             if (my < mapY + HEADER) {
@@ -320,6 +350,10 @@ public final class ClickGuiScreen extends Screen {
                 }
                 case BIND -> binding = r.module;
                 case DRAWN -> r.module.setDrawn(!r.module.isDrawn());
+                case TEXT -> {
+                    editing = (StringSetting) r.setting;
+                    editBuffer = button == 1 ? "" : editing.get();
+                }
             }
             return true;
         }
@@ -391,6 +425,19 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean keyPressed(KeyInput input) {
         int key = input.key();
+        if (editing != null) {
+            switch (key) {
+                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> commitEdit();
+                case GLFW.GLFW_KEY_ESCAPE -> editing = null;
+                case GLFW.GLFW_KEY_BACKSPACE -> {
+                    if (!editBuffer.isEmpty()) editBuffer = editBuffer.substring(0, editBuffer.length() - 1);
+                }
+                default -> {
+                    if (input.isPaste() && client != null) type(client.keyboard.getClipboard());
+                }
+            }
+            return true;
+        }
         if (binding != null) {
             if (key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_DELETE || key == GLFW.GLFW_KEY_BACKSPACE) binding.setKey(-1);
             else binding.setKey(key);
@@ -414,6 +461,10 @@ public final class ClickGuiScreen extends Screen {
 
     @Override
     public boolean charTyped(CharInput input) {
+        if (editing != null) {
+            type(input.asString());
+            return true;
+        }
         if (binding != null) return true;
         String s = input.asString();
         if (!s.isBlank() && search.length() < 24) {
@@ -423,8 +474,16 @@ public final class ClickGuiScreen extends Screen {
         return super.charTyped(input);
     }
 
+    private void type(String text) {
+        if (editing == null || text == null) return;
+        text = text.replaceAll("[\r\n\t]", " ").replace("§", "");
+        int room = editing.maxLength - editBuffer.length();
+        if (room > 0) editBuffer += text.length() > room ? text.substring(0, room) : text;
+    }
+
     @Override
     public void close() {
+        commitEdit();
         Bali.CONFIG.save();
         super.close();
     }

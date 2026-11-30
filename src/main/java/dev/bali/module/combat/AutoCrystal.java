@@ -182,6 +182,7 @@ public final class AutoCrystal extends Module {
         List<PlayerEntity> targets = targets();
         target = targets.isEmpty() ? null : targets.get(0);
         if (targets.isEmpty()) return;
+        if (!target.isOnGround() && Bali.MODULES.get(AirCrystal.class).isEnabled()) return;
         if (killLocked()) {
             dbg("loot safe: lethal crystal sent, waiting for pop or death");
             return;
@@ -404,7 +405,7 @@ public final class AutoCrystal extends Module {
         Vec3d eye = mc.player.getEyePos();
         double dist = eye.distanceTo(RotationUtil.closestPoint(crystalBox(crystalPos), eye));
         if (dist > breakRange.getD()) return;
-        if (target != null && !selfSafe(DamageUtil.crystalDamage(mc.player, crystalPos))) return;
+        if (target != null && !selfSafe(selfDamage(crystalPos, breakTicks()))) return;
         spawnPos.put(p.getEntityId(), crystalPos);
 
         if (instant.is(Instant.Packet)) {
@@ -446,7 +447,7 @@ public final class AutoCrystal extends Module {
         boolean inHand = currentHand == Hand.OFF_HAND ? mc.player.getOffHandStack().isOf(Items.END_CRYSTAL) : mc.player.getMainHandStack().isOf(Items.END_CRYSTAL);
         if (!inHand) return;
         if (rotate.on() && !serverLooksAt(mc.player.getEyePos(), new Box(r.base), placeRange.getD())) return;
-        if (!selfSafe(DamageUtil.crystalDamage(mc.player, pos))) return;
+        if (!selfSafe(selfDamage(pos, placeTicks()))) return;
         dbg("INSTANT PLACE " + r.base.toShortString());
         placeCrystal(r, currentHand, InvUtil.selected());
         markRender(r, System.currentTimeMillis());
@@ -462,6 +463,14 @@ public final class AutoCrystal extends Module {
         out.sort((a, b) -> Double.compare(a.squaredDistanceTo(mc.player), b.squaredDistanceTo(mc.player)));
         return out;
     }
+
+    private static float selfDamage(Vec3d pos, double ticks) {
+        return DamageUtil.selfCrystalDamage(pos, ticks, null);
+    }
+
+    private double breakTicks() { return rtt / 100.0 + 1; }
+
+    private double placeTicks() { return rtt / 50.0 * 1.5 + 2; }
 
     private boolean selfSafe(float self) {
         if (self > maxSelf.getF()) return false;
@@ -492,7 +501,7 @@ public final class AutoCrystal extends Module {
             if (!(ent instanceof EndCrystalEntity c) || !c.isAlive()) continue;
             if (eye.distanceTo(crystalAim(eye, crystalBox(c.getEntityPos()))) > breakRange.getD() - 0.03) continue;
             if (attacked.containsKey(c.getId())) continue;
-            float self = DamageUtil.crystalDamage(mc.player, c.getEntityPos());
+            float self = selfDamage(c.getEntityPos(), breakTicks());
             if (!selfSafe(self)) continue;
             boolean ours = placed.containsKey(c.getBlockPos());
             for (PlayerEntity t : targets) {
@@ -550,7 +559,7 @@ public final class AutoCrystal extends Module {
                     if (k != null && !attacked.containsKey((int) k[0]) && (breaking == null || breaking.getId() != (int) k[0])) waiting[0] = true;
 
                     Vec3d crystal = new Vec3d(up.getX() + 0.5, up.getY(), up.getZ() + 0.5);
-                    float self = DamageUtil.crystalDamage(mc.player, crystal);
+                    float self = selfDamage(crystal, placeTicks());
                     if (!selfSafe(self)) { cSelf++; continue; }
                     float dmg = 0;
                     for (PlayerEntity t : targets) {

@@ -81,6 +81,7 @@ public final class KillAura extends Module {
         if (target == null) return;
         if (pauseEating.on() && (mc.player.isUsingItem() || Bali.MODULES.get(dev.bali.module.player.AutoEat.class).isEating())) return;
         if (Bali.MODULES.get(AutoCrystal.class).busy()) return;
+        if (Bali.MODULES.get(ElytraAura.class).busy() || Bali.MODULES.get(AirCrystal.class).busy()) return;
 
         if (weapon.is(Weapon.SwordAxe) && !isWeapon(mc.player.getMainHandStack())) return;
         if (weapon.is(Weapon.Switch)) {

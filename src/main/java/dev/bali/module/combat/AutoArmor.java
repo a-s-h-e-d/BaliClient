@@ -39,7 +39,7 @@ public final class AutoArmor extends Module {
         if (pauseMoving.on() && mc.player.getVelocity().horizontalLengthSquared() > 1e-4) return;
 
         for (EquipmentSlot slot : SLOTS) {
-            if (slot == EquipmentSlot.CHEST && dev.bali.Bali.MODULES.get(ElytraMace.class).ownsChestSlot()) continue;
+            if (slot == EquipmentSlot.CHEST && dev.bali.util.CombatFlight.ownsChestSlot()) continue;
             if (slot == EquipmentSlot.CHEST && dev.bali.Bali.MODULES.get(dev.bali.module.movement.ElytraRecast.class).busy()) continue;
             ItemStack current = mc.player.getEquippedStack(slot);
             if (DamageUtil.enchantLevel(current, Enchantments.BINDING_CURSE) > 0) continue;

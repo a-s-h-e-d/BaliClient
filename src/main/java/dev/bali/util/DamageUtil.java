@@ -33,16 +33,24 @@ public final class DamageUtil {
     }
 
     public static float crystalDamage(LivingEntity target, Box targetBox, Vec3d crystalPos, BlockPos ignore) {
-        return explosionDamage(target, targetBox, crystalPos, CRYSTAL_POWER, ignore);
+        return explosionDamage(target, targetBox, crystalPos, CRYSTAL_POWER, ignore, null);
+    }
+
+    public static float crystalDamage(LivingEntity target, Box targetBox, Vec3d crystalPos, BlockPos ignore, BlockPos solid) {
+        return explosionDamage(target, targetBox, crystalPos, CRYSTAL_POWER, ignore, solid);
     }
 
     public static float explosionDamage(LivingEntity target, Box box, Vec3d pos, float power, BlockPos ignore) {
+        return explosionDamage(target, box, pos, power, ignore, null);
+    }
+
+    public static float explosionDamage(LivingEntity target, Box box, Vec3d pos, float power, BlockPos ignore, BlockPos solid) {
         if (target instanceof PlayerEntity p && (p.isCreative() || p.isSpectator())) return 0f;
         double radius = power * 2.0;
         Vec3d feet = new Vec3d((box.minX + box.maxX) / 2.0, box.minY, (box.minZ + box.maxZ) / 2.0);
         double dist = Math.sqrt(feet.squaredDistanceTo(pos)) / radius;
         if (dist > 1.0) return 0f;
-        double exposure = exposure(pos, box, target, ignore);
+        double exposure = exposure(pos, box, target, ignore, solid);
         double impact = (1.0 - dist) * exposure;
         float damage = (float) ((impact * impact + impact) / 2.0 * 7.0 * radius + 1.0);
 
@@ -96,6 +104,11 @@ public final class DamageUtil {
     }
 
     public static double exposure(Vec3d source, Box box, Entity entity, BlockPos ignore) {
+        return exposure(source, box, entity, ignore, null);
+    }
+
+    public static double exposure(Vec3d source, Box box, Entity entity, BlockPos ignore, BlockPos solid) {
+        Box extra = solid == null ? null : new Box(solid.getX(), solid.getY(), solid.getZ(), solid.getX() + 1, solid.getY() + 1 - 1e-4, solid.getZ() + 1);
         double d = 1.0 / ((box.maxX - box.minX) * 2.0 + 1.0);
         double e = 1.0 / ((box.maxY - box.minY) * 2.0 + 1.0);
         double f = 1.0 / ((box.maxZ - box.minZ) * 2.0 + 1.0);
@@ -107,7 +120,7 @@ public final class DamageUtil {
             for (double l = 0.0; l <= 1.0; l += e) {
                 for (double m = 0.0; m <= 1.0; m += f) {
                     Vec3d v = new Vec3d(MathHelper.lerp(k, box.minX, box.maxX) + g, MathHelper.lerp(l, box.minY, box.maxY), MathHelper.lerp(m, box.minZ, box.maxZ) + h);
-                    if (rayMiss(v, source, entity, ignore)) hit++;
+                    if (rayMiss(v, source, entity, ignore) && (extra == null || extra.raycast(v, source).isEmpty())) hit++;
                     total++;
                 }
             }
@@ -127,6 +140,15 @@ public final class DamageUtil {
             return hitRes;
         }, ctx -> null);
         return r == null || r.getType() == HitResult.Type.MISS;
+    }
+
+    public static float selfCrystalDamage(Vec3d crystalPos, double ticks, BlockPos solid) {
+        Box box = mc.player.getBoundingBox();
+        float worst = crystalDamage(mc.player, box, crystalPos, null, solid);
+        Vec3d v = mc.player.getVelocity();
+        if (v.lengthSquared() < 0.09 || ticks <= 0) return worst;
+        worst = Math.max(worst, crystalDamage(mc.player, box.offset(v.multiply(ticks / 2)), crystalPos, null, solid));
+        return Math.max(worst, crystalDamage(mc.player, box.offset(v.multiply(ticks)), crystalPos, null, solid));
     }
 
     public static float health(LivingEntity e) {

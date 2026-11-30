@@ -47,7 +47,7 @@ public final class RocketControl extends Module {
             setbackPause--;
             return;
         }
-        if (dev.bali.Bali.MODULES.get(dev.bali.module.combat.ElytraMace.class).busy()) return;
+        if (dev.bali.util.CombatFlight.active()) return;
         if (!mc.player.isGliding() || !MaceUtil.wearingElytra() || mc.player.isTouchingWater() || mc.currentScreen != null) return;
 
         Vec3d dir = wantedDirection();

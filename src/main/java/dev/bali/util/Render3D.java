@@ -99,6 +99,14 @@ public final class Render3D {
         line(vc, e, x1, y1, z2, x1, y2, z2, argb, width);
     }
 
+    public static void quad(Vec3d a, Vec3d b, Vec3d c, Vec3d d, int argb) {
+        if (((argb >>> 24) & 0xFF) == 0) return;
+        VertexConsumer vc = QUAD_BUFFER.getBuffer(QUADS);
+        quad(vc, STACK.peek(), argb,
+            (float) (a.x - cam.x), (float) (a.y - cam.y), (float) (a.z - cam.z), (float) (b.x - cam.x), (float) (b.y - cam.y), (float) (b.z - cam.z),
+            (float) (c.x - cam.x), (float) (c.y - cam.y), (float) (c.z - cam.z), (float) (d.x - cam.x), (float) (d.y - cam.y), (float) (d.z - cam.z));
+    }
+
     public static void box(Box box, int fill, int outline, float width) {
         boxFill(box, fill);
         boxOutline(box, outline, width);

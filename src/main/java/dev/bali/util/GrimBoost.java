@@ -18,6 +18,15 @@ public final class GrimBoost {
     private static double targetVy, maxSpeed;
     private static Vec3d targetVel;
     private static float look1Yaw, look1Pitch, look2Yaw, look2Pitch;
+    private static float grimYaw, grimPitch, grimLastYaw, grimLastPitch;
+    private static int nudgeSign = 1;
+
+    public static void onLookSent(float yaw, float pitch) {
+        grimLastYaw = grimYaw;
+        grimLastPitch = grimPitch;
+        grimYaw = yaw;
+        grimPitch = pitch;
+    }
 
     public static void tick(float serverYaw, float serverPitch) {
         active = false;
@@ -43,9 +52,20 @@ public final class GrimBoost {
 
     public static void holdRocket() { held = true; }
 
+    public static Vec3d plannedVelocity() { return active ? targetVel : null; }
+
     public static boolean requested() { return active; }
 
     public static void face(float yaw, float pitch, int priority, Runnable afterSend) {
+        if (mc.player != null && mc.player.isGliding()) {
+            float step = lookStep();
+            boolean same = Math.abs(MathHelper.wrapDegrees(yaw - Bali.ROTATIONS.serverYaw())) < step / 2
+                && Math.abs(pitch - Bali.ROTATIONS.serverPitch()) < step / 2;
+            if (same) {
+                nudgeSign = -nudgeSign;
+                yaw = Bali.ROTATIONS.serverYaw() + nudgeSign * step;
+            }
+        }
         if (Bali.MODULES.get(dev.bali.module.client.Rotations.class).moveFix.on()) {
             Bali.ROTATIONS.rotate(yaw, pitch, priority, afterSend);
         } else {
@@ -53,6 +73,13 @@ public final class GrimBoost {
             mc.player.setPitch(pitch);
             if (afterSend != null) afterSend.run();
         }
+    }
+
+    private static float lookStep() {
+        if (!Bali.MODULES.get(dev.bali.module.client.Rotations.class).gcdFix.on()) return 0.3f;
+        double sens = mc.options.getMouseSensitivity().getValue() * 0.6 + 0.2;
+        double gcd = sens * sens * sens * 8.0 * 0.15;
+        return (float) Math.max(0.3, gcd * Math.ceil(0.3 / gcd));
     }
 
     public static float[] lookAlong(Vec3d v) {
@@ -87,7 +114,8 @@ public final class GrimBoost {
 
     public static boolean ownsRocket() {
         return active || held || Bali.MODULES != null
-            && (Bali.MODULES.get(ElytraFly.class).ownsRocketBoost() || Bali.MODULES.get(StashFinderBot.class).ownsRocketBoost());
+            && (Bali.MODULES.get(ElytraFly.class).ownsRocketBoost() || Bali.MODULES.get(StashFinderBot.class).ownsRocketBoost()
+                || CombatFlight.active());
     }
 
     public static float burnPitch(double vy) {
@@ -140,13 +168,15 @@ public final class GrimBoost {
         if (Float.isNaN(yaw)) yaw = mc.player.getYaw();
         if (Float.isNaN(p)) p = mc.player.getPitch();
         Vec3d cur = Vec3d.fromPolar(p, yaw), last = Vec3d.fromPolar(look1Pitch, look1Yaw), last2 = Vec3d.fromPolar(look2Pitch, look2Yaw);
+        boolean sends = yaw != grimYaw || p != grimPitch;
+        Vec3d gLast = sends ? Vec3d.fromPolar(grimPitch, grimYaw) : Vec3d.fromPolar(grimLastPitch, grimLastYaw);
 
-        double hiX = v1.x + reach(Math.min(boxMax(cur.x, last.x), boxMax(last.x, last2.x)) - v0.x);
-        double hiY = v1.y + reach(Math.min(boxMax(cur.y, last.y), boxMax(last.y, last2.y)) - v0.y);
-        double hiZ = v1.z + reach(Math.min(boxMax(cur.z, last.z), boxMax(last.z, last2.z)) - v0.z);
-        double loX = v1.x - reach(v0.x - Math.max(boxMin(cur.x, last.x), boxMin(last.x, last2.x)));
-        double loY = v1.y - reach(v0.y - Math.max(boxMin(cur.y, last.y), boxMin(last.y, last2.y)));
-        double loZ = v1.z - reach(v0.z - Math.max(boxMin(cur.z, last.z), boxMin(last.z, last2.z)));
+        double hiX = v1.x + reach(Math.min(boxMax(cur.x, gLast.x), Math.min(boxMax(cur.x, last.x), boxMax(last.x, last2.x))) - v0.x);
+        double hiY = v1.y + reach(Math.min(boxMax(cur.y, gLast.y), Math.min(boxMax(cur.y, last.y), boxMax(last.y, last2.y))) - v0.y);
+        double hiZ = v1.z + reach(Math.min(boxMax(cur.z, gLast.z), Math.min(boxMax(cur.z, last.z), boxMax(last.z, last2.z))) - v0.z);
+        double loX = v1.x - reach(v0.x - Math.max(boxMin(cur.x, gLast.x), Math.max(boxMin(cur.x, last.x), boxMin(last.x, last2.x))));
+        double loY = v1.y - reach(v0.y - Math.max(boxMin(cur.y, gLast.y), Math.max(boxMin(cur.y, last.y), boxMin(last.y, last2.y))));
+        double loZ = v1.z - reach(v0.z - Math.max(boxMin(cur.z, gLast.z), Math.max(boxMin(cur.z, last.z), boxMin(last.z, last2.z))));
 
         if (targetVel != null) {
             return new Vec3d(MathHelper.clamp(targetVel.x, loX, hiX), MathHelper.clamp(targetVel.y, loY, hiY), MathHelper.clamp(targetVel.z, loZ, hiZ));

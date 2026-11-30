@@ -8,21 +8,24 @@ Open the menu with **Right Shift**. Commands use the `.` prefix (`.help`).
 
 - **ElytraFly**: Bounce, Boost and Pitch40 modes (plus Packet, for servers without Grim). Pitch40 climbs and dives between two heights, and it uses rockets only when a climb stalls or when you start a glide too slowly.
 - **ElytraMace**: dives at a target on an elytra, swaps the chestplate in at the right moment and lands mace smashes.
+- **ElytraAura**: flies in formation right beside a flying target on rockets and hits it on every charged swing, leading fast targets so the server still takes the hit.
+- **AirCrystal**: places obsidian in midair next to a flying target, puts a crystal on it and breaks it, timed for where the target will be when it goes off.
+- **ElytraPvPBot**: runs an elytra fight on its own, picking mace dives, midair crystals or sword formation flight to fit what the target is doing.
 - **AutoCrystal**: places and breaks end crystals, using damage calculations and rotations that pass Grim.
 - **StashFinder + StashFinderBot**: highlights chunks that may hold a stash or base, and flies an elytra-and-rocket bot that searches the map for them.
 - **Recorder**: logs packets, setbacks and module decisions to `bali/logs`, so you can find out why something got flagged.
 
 ## Modules
 
-**Combat**: AntiMace, AutoArmor, AutoCrystal, AutoLog, AutoTotem, AutoTrap, Criticals, ElytraMace, HoleFiller, KillAura, MaceDtap, Surround, Velocity
+**Combat**: AirCrystal, AntiMace, AutoArmor, AutoCrystal, AutoLog, AutoTotem, AutoTrap, Criticals, CrystalMode, ElytraAura, ElytraMace, ElytraPvPBot, HoleFiller, KillAura, MaceDtap, MaceMode, Surround, Velocity
 
-**Movement**: AutoWalk, Blink, ElytraFly, ElytraRecast, NoFall, NoSlow, RocketControl, Scaffold, Speed, Sprint, YawLock
+**Movement**: AutoWalk, Blink, ElytraFly, ElytraRecast, ElytraSwap, NoFall, NoSlow, RocketControl, Scaffold, Speed, Sprint, YawLock
 
-**Player**: AntiHunger, AutoEat, AutoRespawn, AutoTool, FastPlace, MiddleClick, Replenish, XPThrower
+**Player**: AntiDrop, AntiHunger, AutoEat, AutoRespawn, AutoTool, FastPlace, MiddleClick, PacketMine, Replenish, XPThrower
 
-**Render**: BlockESP, BreakESP, ESP, FootESP, Freecam, Fullbright, HoleESP, Nametags, NewChunks, NoParticles, NoRender, ShulkerViewer, StashFinder, StorageESP, Tracers, Xray
+**Render**: BlockESP, CityESP, ESP, FootESP, Freecam, Fullbright, HoleESP, LogoutSpots, Nametags, NewChunks, NoParticles, NoRender, ShulkerViewer, StashFinder, StorageESP, Tracers, ViewModel, Xray
 
-**Misc**: AutoReconnect, FakePlayer, PopCounter, StashFinderBot
+**Misc**: AutoReconnect, FakePlayer, LoginLogout, PopCounter, StashFinderBot, Watermark
 
 **Client**: ClickGui, HUD, Notifications, Recorder, Rotations
 

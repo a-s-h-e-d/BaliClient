@@ -34,8 +34,19 @@ public final class AutoTotem extends Module {
     private final NumberSetting delay = number("Delay", 0, 0, 10, 1, "Ticks between swaps");
     private final BoolSetting closePacket = bool("Close Packet", false, "Send an inventory close after swapping");
     private final BoolSetting hotbarSwap = bool("Hotbar Swap", true, "After a pop, take a hotbar totem with the offhand key: instant, even while moving");
+    private final BoolSetting stageHotbar = bool("Stage Hotbar", false, "Keep a spare totem in an empty hotbar slot, so the refill after a pop is the instant offhand key swap (off: a totem you keep in the hotbar yourself is used the same way)");
 
     private int timer;
+    private volatile Hand popHand;
+    private long lastStageHold;
+
+    @EventHandler(priority = 2000)
+    private void onReceive(Events.PacketReceive e) {
+        if (!(e.packet instanceof net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket p) || p.getStatus() != 35) return;
+        if (mc.player == null || mc.world == null || p.getEntity(mc.world) != mc.player) return;
+        popHand = mc.player.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING) ? Hand.MAIN_HAND
+            : mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) ? Hand.OFF_HAND : null;
+    }
 
     public AutoTotem() {
         super("AutoTotem", "Keeps a totem in the offhand", Category.COMBAT);
@@ -52,16 +63,27 @@ public final class AutoTotem extends Module {
 
     @EventHandler(priority = 100)
     private void onPop(Events.TotemPop e) {
-        if (e.player == mc.player) {
-            timer = 0;
-            doSwap();
+        if (e.player != mc.player) return;
+        Hand used = popHand;
+        popHand = null;
+        if (used != null && !mc.player.getStackInHand(used).isOf(Items.TOTEM_OF_UNDYING)) used = null;
+        if (used != null) {
+            ItemStack st = mc.player.getStackInHand(used);
+            if (st.getCount() <= 1) mc.player.setStackInHand(used, ItemStack.EMPTY);
+            else st.decrement(1);
+            dev.bali.module.client.Recorder.log("TOTEM", "popped: " + used + " totem used, refilling now");
         }
+        timer = 0;
+        doSwap();
     }
 
     private void doSwap() {
         if (!InvUtil.canClickInventory() || mc.player.isCreative()) return;
         Item wanted = wantedItem();
-        if (mc.player.getOffHandStack().isOf(wanted)) return;
+        if (mc.player.getOffHandStack().isOf(wanted)) {
+            stage();
+            return;
+        }
 
         int slot = InvUtil.findInventory(wanted);
         if (slot == -1 && wanted != Items.TOTEM_OF_UNDYING) {
@@ -71,8 +93,12 @@ public final class AutoTotem extends Module {
         }
         if (slot == -1) return;
 
-        if (slot < 9 && hotbarSwap.on() && mc.player.getOffHandStack().isEmpty() && offhandKeySwap(slot)) {
+        int hot = wanted == Items.TOTEM_OF_UNDYING ? InvUtil.findHotbar(Items.TOTEM_OF_UNDYING) : slot < 9 ? slot : -1;
+        if (dev.bali.module.client.Recorder.active()) dev.bali.module.client.Recorder.log("TOTEM", "refill: inventory slot " + slot + ", hotbar totem " + hot
+            + ", selected " + InvUtil.selected() + ", hotbar0=" + mc.player.getInventory().getStack(0).getItem() + ", using=" + mc.player.isUsingItem());
+        if (hot != -1 && hotbarSwap.on() && offhandKeySwap(hot)) {
             timer = delay.getI();
+            dev.bali.module.client.Recorder.log("TOTEM", "offhand key swap from hotbar slot " + hot);
             return;
         }
         if (!ClickGate.tryClick()) return;
@@ -89,6 +115,29 @@ public final class AutoTotem extends Module {
         mc.player.getInventory().setStack(slot, mc.player.getOffHandStack());
         mc.player.setStackInHand(Hand.OFF_HAND, hot);
         return true;
+    }
+
+    private void stage() {
+        if (!stageHotbar.on() || !wantedItem().equals(Items.TOTEM_OF_UNDYING) || InvUtil.findHotbar(Items.TOTEM_OF_UNDYING) != -1) return;
+        int empty = -1;
+        for (int i = 0; i < 9; i++) {
+            if (i != InvUtil.selected() && mc.player.getInventory().getStack(i).isEmpty()) {
+                empty = i;
+                break;
+            }
+        }
+        if (empty == -1) return;
+        int spare = -1;
+        for (int i = 9; i < 36; i++) if (mc.player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) { spare = i; break; }
+        if (spare == -1) return;
+        if (!mc.player.isGliding() && !ClickGate.ready() && System.currentTimeMillis() - lastStageHold < 2000) return;
+        if (!ClickGate.tryClick()) {
+            lastStageHold = System.currentTimeMillis();
+            return;
+        }
+        InvUtil.swapClick(InvUtil.toScreenSlot(spare), empty);
+        timer = Math.max(timer, 2);
+        dev.bali.module.client.Recorder.log("TOTEM", "spare totem staged in hotbar slot " + empty);
     }
 
     private Item wantedItem() {

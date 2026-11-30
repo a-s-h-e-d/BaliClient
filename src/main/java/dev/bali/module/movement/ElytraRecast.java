@@ -85,7 +85,7 @@ public final class ElytraRecast extends Module {
     private boolean canRecast() {
         return InvUtil.canClickInventory() && mc.currentScreen == null && mc.player.currentScreenHandler.getCursorStack().isEmpty()
             && !mc.player.isTouchingWater() && !mc.player.hasVehicle()
-            && !Bali.MODULES.get(dev.bali.module.combat.ElytraMace.class).busy();
+            && !dev.bali.util.CombatFlight.active();
     }
 
     private boolean landingSoon() {

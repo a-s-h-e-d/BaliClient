@@ -32,6 +32,7 @@ public final class Hud extends Module {
     private final BoolSetting pops = bool("Pops", true, "Totems you popped this life");
     private final BoolSetting crystals = bool("Crystals/s", true, "Crystals you broke per second (shown while crystalling)");
     private final BoolSetting armor = bool("Armor", true, "Armor above the hotbar");
+    private final BoolSetting inventory = bool("Inventory", true, "Your inventory (the 27 slots above the hotbar), top left");
     private final BoolSetting lag = bool("Lag Notifier", true, "Warn when the server stops responding");
     private final BoolSetting setbacks = bool("Setbacks", false, "Count server setbacks (useful when tuning vs Grim)");
     private final NumberSetting scale = number("Scale", 1.0, 0.5, 2.0, 0.05, "Size of the HUD");
@@ -92,6 +93,20 @@ public final class Hud extends Module {
             draw(ctx, (int) (ctx.getScaledWindowWidth() / s), (int) (ctx.getScaledWindowHeight() / s));
         } finally {
             ctx.getMatrices().popMatrix();
+        }
+    }
+
+    private void drawInventory(DrawContext ctx, TextRenderer tr, int x, int y) {
+        ctx.fill(x, y, x + 9 * 18 + 2, y + 3 * 18 + 2, 0x70000000);
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                int sx = x + 1 + col * 18, sy = y + 1 + row * 18;
+                ctx.fill(sx, sy, sx + 17, sy + 17, 0x30FFFFFF);
+                ItemStack s = mc.player.getInventory().getStack(9 + row * 9 + col);
+                if (s.isEmpty()) continue;
+                ctx.drawItem(s, sx, sy);
+                ctx.drawStackOverlay(tr, s, sx, sy);
+            }
         }
     }
 
@@ -167,6 +182,8 @@ public final class Hud extends Module {
                 x += 18;
             }
         }
+
+        if (inventory.on()) drawInventory(ctx, tr, 2, watermark.on() ? 13 : 2);
 
         if (lag.on() && mc.getNetworkHandler() != null) {
             long since = Bali.SERVER.sinceLastPacket();

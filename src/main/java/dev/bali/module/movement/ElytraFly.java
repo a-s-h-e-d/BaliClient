@@ -115,7 +115,7 @@ public final class ElytraFly extends Module {
         packetMove = null;
         if (rocketTimer > 0) rocketTimer--;
         if (!wearingElytra() || mc.player.hasVehicle() || mc.player.getAbilities().flying
-            || Bali.MODULES.get(RocketControl.class).steering() || Bali.MODULES.get(dev.bali.module.combat.ElytraMace.class).busy()) {
+            || Bali.MODULES.get(RocketControl.class).steering() || dev.bali.util.CombatFlight.active()) {
             releaseForward();
             releaseJump();
             return;
