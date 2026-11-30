@@ -1,4 +1,5 @@
 # Bali
+**NOTE** this client was mainly made for personal use and no official releases will be published as of now. If your smart enough to build the jar yourself then go ahead and let me know what you think!
 
 A Fabric utility mod for Minecraft **1.21.11**, built for 2b2t and other anarchy servers running the **Grim** anticheat.
 
